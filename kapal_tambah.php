@@ -1,38 +1,33 @@
 <?php
-// ============================================================
-// ujian_kompetensi/kapal_tambah.php
-// Form tambah kapal (BONUS: halaman ini sudah disediakan lengkap).
-// ============================================================
-
 require __DIR__ . '/config/database.php';
 
 $pesan = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $kode      = trim($_POST['kode_kapal'] ?? '');
-    $nama      = trim($_POST['nama_kapal'] ?? '');
-    $jenis     = $_POST['jenis'] ?? '';
-    $kapasitas = (int) ($_POST['kapasitas'] ?? 0);
-    $status    = $_POST['status'] ?? 'aktif';
+  $kode      = trim($_POST['kode_kapal'] ?? '');
+  $nama      = trim($_POST['nama_kapal'] ?? '');
+  $jenis     = $_POST['jenis'] ?? '';
+  $kapasitas = (int) ($_POST['kapasitas'] ?? 0);
+  $status    = $_POST['status'] ?? 'aktif';
 
-    if ($kode !== '' && $nama !== '' && $jenis !== '') {
-        $stmt = mysqli_prepare(
-            $koneksi,
-            'INSERT INTO kapal (kode_kapal, nama_kapal, jenis, kapasitas, status)
+  if ($kode !== '' && $nama !== '' && $jenis !== '') {
+    $stmt = mysqli_prepare(
+      $koneksi,
+      'INSERT INTO kapal (kode_kapal, nama_kapal, jenis, kapasitas, status)
              VALUES (?, ?, ?, ?, ?)'
-        );
-        mysqli_stmt_bind_param($stmt, 'sssis', $kode, $nama, $jenis, $kapasitas, $status);
+    );
+    mysqli_stmt_bind_param($stmt, 'sssis', $kode, $nama, $jenis, $kapasitas, $status);
 
-        if (mysqli_stmt_execute($stmt)) {
-            mysqli_stmt_close($stmt);
-            header('Location: kapal.php?status=simpan');
-            exit;
-        }
-        $pesan = mysqli_stmt_error($stmt);
-        mysqli_stmt_close($stmt);
-    } else {
-        $pesan = 'Lengkapi semua field yang wajib diisi.';
+    if (mysqli_stmt_execute($stmt)) {
+      mysqli_stmt_close($stmt);
+      header('Location: kapal.php?status=simpan');
+      exit;
     }
+    $pesan = mysqli_stmt_error($stmt);
+    mysqli_stmt_close($stmt);
+  } else {
+    $pesan = 'Lengkapi semua field yang wajib diisi.';
+  }
 }
 
 $judul   = 'Tambah Kapal';
@@ -55,13 +50,13 @@ require __DIR__ . '/partials/header.php';
       <div class="col-md-3">
         <label class="form-label" for="kode_kapal">Kode Kapal</label>
         <input class="form-control" id="kode_kapal" type="text" name="kode_kapal"
-               placeholder="Contoh: KP-005" required>
+          placeholder="Contoh: KP-005" required>
       </div>
 
       <div class="col-md-5">
         <label class="form-label" for="nama_kapal">Nama Kapal</label>
         <input class="form-control" id="nama_kapal" type="text" name="nama_kapal"
-               placeholder="Contoh: KM Kelud" required>
+          placeholder="Contoh: KM Kelud" required>
       </div>
 
       <div class="col-md-4">
@@ -77,7 +72,7 @@ require __DIR__ . '/partials/header.php';
       <div class="col-md-4">
         <label class="form-label" for="kapasitas">Kapasitas (penumpang)</label>
         <input class="form-control" id="kapasitas" type="number" name="kapasitas"
-               min="0" value="0" required>
+          min="0" value="0" required>
       </div>
 
       <div class="col-md-8">

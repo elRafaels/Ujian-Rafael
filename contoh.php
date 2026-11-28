@@ -8,10 +8,10 @@ mysqli_report(MYSQLI_REPORT_OFF);
 // ------------------------------------------------------------
 $koneksi = mysqli_connect('localhost', 'root', '');
 if (!$koneksi) {
-    die('MySQL tidak menyala. Nyalakan XAMPP/Laragon dulu.');
+  die('MySQL tidak menyala. Nyalakan XAMPP/Laragon dulu.');
 }
-mysqli_query($koneksi, "CREATE DATABASE IF NOT EXISTS db_contoh CHARACTER SET utf8mb4");
-mysqli_select_db($koneksi, 'db_contoh');
+mysqli_query($koneksi, "CREATE DATABASE IF NOT EXISTS penjadwalan_kapal CHARACTER SET utf8mb4");
+mysqli_select_db($koneksi, 'penjadwalan_kapal');
 
 // master: produk
 mysqli_query($koneksi, "
@@ -38,7 +38,7 @@ mysqli_set_charset($koneksi, 'utf8mb4');
 $cek = mysqli_query($koneksi, "SELECT COUNT(*) AS jml FROM produk");
 $baris = mysqli_fetch_assoc($cek);
 if ((int) $baris['jml'] === 0) {
-    mysqli_query($koneksi, "INSERT INTO produk (nama, harga) VALUES
+  mysqli_query($koneksi, "INSERT INTO produk (nama, harga) VALUES
         ('Indomie Goreng', 4200),
         ('Teh Botol 350ml', 5000),
         ('Beras 5 kg', 62000)");
@@ -49,51 +49,55 @@ if ((int) $baris['jml'] === 0) {
 // ------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    // ---- DELETE ----
-    if (isset($_POST['hapus_id'])) {
-        $id   = (int) $_POST['hapus_id'];
-        $stmt = mysqli_prepare($koneksi, "DELETE FROM pembelian WHERE id = ?");
-        mysqli_stmt_bind_param($stmt, 'i', $id);
-        mysqli_stmt_execute($stmt);
-        mysqli_stmt_close($stmt);
+  // ---- DELETE ----
+  if (isset($_POST['hapus_id'])) {
+    $id   = (int) $_POST['hapus_id'];
+    $stmt = mysqli_prepare($koneksi, "DELETE FROM pembelian WHERE id = ?");
+    mysqli_stmt_bind_param($stmt, 'i', $id);
+    mysqli_stmt_execute($stmt);
+    mysqli_stmt_close($stmt);
+  }
+
+  // ---- UPDATE ----
+  elseif (isset($_POST['edit_id'])) {
+    $id        = (int) $_POST['edit_id'];
+    $id_produk = (int) ($_POST['id_produk'] ?? 0);
+    $tanggal   = $_POST['tanggal'] ?? '';
+    $jam       = $_POST['jam'] ?? '';
+    $jumlah    = (int) ($_POST['jumlah'] ?? 1);
+    $metode    = $_POST['metode'] ?? 'tunai';
+
+    if ($id_produk > 0 && $tanggal !== '' && $jam !== '') {
+      $stmt = mysqli_prepare(
+        $koneksi,
+        "UPDATE pembelian SET id_produk = ?, tanggal = ?, jam = ?, jumlah = ?, metode = ?
+                 WHERE id = ?"
+      );
+      mysqli_stmt_bind_param($stmt, 'issisi', $id_produk, $tanggal, $jam, $jumlah, $metode, $id);
+      mysqli_stmt_execute($stmt);
+      mysqli_stmt_close($stmt);
     }
+  }
 
-    // ---- UPDATE ----
-    elseif (isset($_POST['edit_id'])) {
-        $id        = (int) $_POST['edit_id'];
-        $id_produk = (int) ($_POST['id_produk'] ?? 0);
-        $tanggal   = $_POST['tanggal'] ?? '';
-        $jam       = $_POST['jam'] ?? '';
-        $jumlah    = (int) ($_POST['jumlah'] ?? 1);
-        $metode    = $_POST['metode'] ?? 'tunai';
+  // ---- INSERT ----
+  elseif (isset($_POST['id_produk'])) {
+    $id_produk = (int) ($_POST['id_produk'] ?? 0);   // SELECT (dropdown)
+    $tanggal   = $_POST['tanggal'] ?? '';             // DATE
+    $jam       = $_POST['jam'] ?? '';                 // TIME
+    $jumlah    = (int) ($_POST['jumlah'] ?? 1);       // NUMBER
+    $metode    = $_POST['metode'] ?? 'tunai';         // RADIO
 
-        if ($id_produk > 0 && $tanggal !== '' && $jam !== '') {
-            $stmt = mysqli_prepare($koneksi,
-                "UPDATE pembelian SET id_produk = ?, tanggal = ?, jam = ?, jumlah = ?, metode = ?
-                 WHERE id = ?");
-            mysqli_stmt_bind_param($stmt, 'issisi', $id_produk, $tanggal, $jam, $jumlah, $metode, $id);
-            mysqli_stmt_execute($stmt);
-            mysqli_stmt_close($stmt);
-        }
+    if ($id_produk > 0 && $tanggal !== '' && $jam !== '') {
+      $stmt = mysqli_prepare(
+        $koneksi,
+        "INSERT INTO pembelian (id_produk, tanggal, jam, jumlah, metode)
+                 VALUES (?, ?, ?, ?, ?)"
+      );
+      mysqli_stmt_bind_param($stmt, 'issis', $id_produk, $tanggal, $jam, $jumlah, $metode);
+      mysqli_stmt_execute($stmt);
+      mysqli_stmt_close($stmt);
     }
-
-    // ---- INSERT ----
-    elseif (isset($_POST['id_produk'])) {
-        $id_produk = (int) ($_POST['id_produk'] ?? 0);   // SELECT (dropdown)
-        $tanggal   = $_POST['tanggal'] ?? '';             // DATE
-        $jam       = $_POST['jam'] ?? '';                 // TIME
-        $jumlah    = (int) ($_POST['jumlah'] ?? 1);       // NUMBER
-        $metode    = $_POST['metode'] ?? 'tunai';         // RADIO
-
-        if ($id_produk > 0 && $tanggal !== '' && $jam !== '') {
-            $stmt = mysqli_prepare($koneksi,
-                "INSERT INTO pembelian (id_produk, tanggal, jam, jumlah, metode)
-                 VALUES (?, ?, ?, ?, ?)");
-            mysqli_stmt_bind_param($stmt, 'issis', $id_produk, $tanggal, $jam, $jumlah, $metode);
-            mysqli_stmt_execute($stmt);
-            mysqli_stmt_close($stmt);
-        }
-    }
+  }
 }
 
 // ------------------------------------------------------------
@@ -102,9 +106,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $produk = [];
 $hasil = mysqli_query($koneksi, "SELECT id, nama, harga FROM produk ORDER BY nama");
 if ($hasil) {
-    while ($b = mysqli_fetch_assoc($hasil)) {
-        $produk[] = $b;
-    }
+  while ($b = mysqli_fetch_assoc($hasil)) {
+    $produk[] = $b;
+  }
 }
 
 // ------------------------------------------------------------
@@ -112,17 +116,19 @@ if ($hasil) {
 // ------------------------------------------------------------
 $detail = null;
 if (isset($_GET['id'])) {
-    $id = (int) $_GET['id'];
-    $stmt = mysqli_prepare($koneksi,
-        "SELECT p.*, pr.nama AS nama_produk, pr.harga
+  $id = (int) $_GET['id'];
+  $stmt = mysqli_prepare(
+    $koneksi,
+    "SELECT p.*, pr.nama AS nama_produk, pr.harga
          FROM pembelian p
          JOIN produk pr ON p.id_produk = pr.id
-         WHERE p.id = ?");
-    mysqli_stmt_bind_param($stmt, 'i', $id);
-    mysqli_stmt_execute($stmt);
-    $res = mysqli_stmt_get_result($stmt);
-    $detail = mysqli_fetch_assoc($res);
-    mysqli_stmt_close($stmt);
+         WHERE p.id = ?"
+  );
+  mysqli_stmt_bind_param($stmt, 'i', $id);
+  mysqli_stmt_execute($stmt);
+  $res = mysqli_stmt_get_result($stmt);
+  $detail = mysqli_fetch_assoc($res);
+  mysqli_stmt_close($stmt);
 }
 
 // ------------------------------------------------------------
@@ -130,28 +136,30 @@ if (isset($_GET['id'])) {
 // ------------------------------------------------------------
 $editData = null;
 if (isset($_GET['edit_id'])) {
-    $id = (int) $_GET['edit_id'];
-    $stmt = mysqli_prepare($koneksi, "SELECT * FROM pembelian WHERE id = ?");
-    mysqli_stmt_bind_param($stmt, 'i', $id);
-    mysqli_stmt_execute($stmt);
-    $res = mysqli_stmt_get_result($stmt);
-    $editData = mysqli_fetch_assoc($res);
-    mysqli_stmt_close($stmt);
+  $id = (int) $_GET['edit_id'];
+  $stmt = mysqli_prepare($koneksi, "SELECT * FROM pembelian WHERE id = ?");
+  mysqli_stmt_bind_param($stmt, 'i', $id);
+  mysqli_stmt_execute($stmt);
+  $res = mysqli_stmt_get_result($stmt);
+  $editData = mysqli_fetch_assoc($res);
+  mysqli_stmt_close($stmt);
 }
 
 // ------------------------------------------------------------
 // 6) DAFTAR (SELECT pembelian + JOIN produk)
 // ------------------------------------------------------------
 $daftar = [];
-$hasil = mysqli_query($koneksi,
-    "SELECT p.*, pr.nama AS nama_produk, pr.harga
+$hasil = mysqli_query(
+  $koneksi,
+  "SELECT p.*, pr.nama AS nama_produk, pr.harga
      FROM pembelian p
      JOIN produk pr ON p.id_produk = pr.id
-     ORDER BY p.id DESC");
+     ORDER BY p.id DESC"
+);
 if ($hasil) {
-    while ($b = mysqli_fetch_assoc($hasil)) {
-        $daftar[] = $b;
-    }
+  while ($b = mysqli_fetch_assoc($hasil)) {
+    $daftar[] = $b;
+  }
 }
 
 // Nilai awal form (mode tambah / edit)
@@ -175,12 +183,30 @@ require __DIR__ . '/partials/header.php';
   <div class="card">
     <div class="card-body">
       <table class="table mb-0">
-        <tr><th class="w-25">Produk</th><td><?= htmlspecialchars($detail['nama_produk']) ?></td></tr>
-        <tr><th>Tanggal</th><td><?= date('d-m-Y', strtotime($detail['tanggal'])) ?></td></tr>
-        <tr><th>Jam</th><td><?= htmlspecialchars($detail['jam']) ?></td></tr>
-        <tr><th>Jumlah</th><td><?= (int) $detail['jumlah'] ?></td></tr>
-        <tr><th>Metode</th><td><?= htmlspecialchars($detail['metode']) ?></td></tr>
-        <tr><th>Subtotal</th><td>Rp <?= number_format((int) $detail['harga'] * (int) $detail['jumlah'], 0, ',', '.') ?></td></tr>
+        <tr>
+          <th class="w-25">Produk</th>
+          <td><?= htmlspecialchars($detail['nama_produk']) ?></td>
+        </tr>
+        <tr>
+          <th>Tanggal</th>
+          <td><?= date('d-m-Y', strtotime($detail['tanggal'])) ?></td>
+        </tr>
+        <tr>
+          <th>Jam</th>
+          <td><?= htmlspecialchars($detail['jam']) ?></td>
+        </tr>
+        <tr>
+          <th>Jumlah</th>
+          <td><?= (int) $detail['jumlah'] ?></td>
+        </tr>
+        <tr>
+          <th>Metode</th>
+          <td><?= htmlspecialchars($detail['metode']) ?></td>
+        </tr>
+        <tr>
+          <th>Subtotal</th>
+          <td>Rp <?= number_format((int) $detail['harga'] * (int) $detail['jumlah'], 0, ',', '.') ?></td>
+        </tr>
       </table>
     </div>
   </div>
@@ -224,14 +250,14 @@ require __DIR__ . '/partials/header.php';
         <div class="col-md-3">
           <label class="form-label" for="tanggal">Tanggal</label>
           <input class="form-control" id="tanggal" type="date" name="tanggal"
-                 value="<?= htmlspecialchars($fTanggal) ?>" required>
+            value="<?= htmlspecialchars($fTanggal) ?>" required>
         </div>
 
         <!-- TIME (padanan ujian = jam berangkat/tiba) -->
         <div class="col-md-3">
           <label class="form-label" for="jam">Jam</label>
           <input class="form-control" id="jam" type="time" name="jam"
-                 value="<?= htmlspecialchars($fJam) ?>" required>
+            value="<?= htmlspecialchars($fJam) ?>" required>
         </div>
 
         <!-- RADIO (padanan ujian = status jadwal) -->
@@ -239,12 +265,12 @@ require __DIR__ . '/partials/header.php';
           <label class="form-label d-block">Metode Bayar</label>
           <div class="form-check form-check-inline">
             <input class="form-check-input" type="radio" name="metode" id="m_tunai" value="tunai"
-                   <?= $fMetode === 'tunai' ? 'checked' : '' ?>>
+              <?= $fMetode === 'tunai' ? 'checked' : '' ?>>
             <label class="form-check-label" for="m_tunai">Tunai</label>
           </div>
           <div class="form-check form-check-inline">
             <input class="form-check-input" type="radio" name="metode" id="m_transfer" value="transfer"
-                   <?= $fMetode === 'transfer' ? 'checked' : '' ?>>
+              <?= $fMetode === 'transfer' ? 'checked' : '' ?>>
             <label class="form-check-label" for="m_transfer">Transfer</label>
           </div>
         </div>
@@ -253,7 +279,7 @@ require __DIR__ . '/partials/header.php';
         <div class="col-md-3">
           <label class="form-label" for="jumlah">Jumlah</label>
           <input class="form-control" id="jumlah" type="number" name="jumlah" min="1"
-                 value="<?= (int) $fJumlah ?>" required>
+            value="<?= (int) $fJumlah ?>" required>
         </div>
 
         <div class="col-12">
@@ -281,7 +307,9 @@ require __DIR__ . '/partials/header.php';
         </thead>
         <tbody>
           <?php if (count($daftar) === 0): ?>
-            <tr><td colspan="8" class="text-center text-secondary py-4">Belum ada pembelian.</td></tr>
+            <tr>
+              <td colspan="8" class="text-center text-secondary py-4">Belum ada pembelian</td>
+            </tr>
           <?php else: ?>
             <?php foreach ($daftar as $b): ?>
               <tr>
@@ -294,9 +322,9 @@ require __DIR__ . '/partials/header.php';
                 <td class="text-end">Rp <?= number_format((int) $b['harga'] * (int) $b['jumlah'], 0, ',', '.') ?></td>
                 <td class="text-end">
                   <a class="btn btn-sm btn-outline-primary"
-                     href="contoh.php?id=<?= (int) $b['id'] ?>">Detail</a>
+                    href="contoh.php?id=<?= (int) $b['id'] ?>">Detail</a>
                   <a class="btn btn-sm btn-outline-warning"
-                     href="contoh.php?edit_id=<?= (int) $b['id'] ?>">Edit</a>
+                    href="contoh.php?edit_id=<?= (int) $b['id'] ?>">Edit</a>
                   <form method="post" onsubmit="return confirm('Hapus pembelian ini?')" class="d-inline">
                     <input type="hidden" name="hapus_id" value="<?= (int) $b['id'] ?>">
                     <button class="btn btn-sm btn-outline-danger" type="submit">Hapus</button>

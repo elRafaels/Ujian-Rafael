@@ -80,7 +80,7 @@
           <div class="card-body">
             <h3 class="h6 text-primary">Laporan — <code>laporan_jadwal.php</code> (wajib)</h3>
             <ul class="mb-0">
-              <li>Filter jadwal per kapal (dropdown)</li>
+              <li>Filter jadwal per bulan (dropdown)</li>
               <li>Tabel laporan dengan relasi/JOIN</li>
               <li>Total pendapatan (<code>SUM</code>)</li>
               <li>Tombol <strong>Cetak</strong></li>
